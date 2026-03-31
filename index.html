@@ -20,7 +20,6 @@
       margin: 15px 0;
     }
 
-    /* Container for everything */
     .container {
       display: flex;
       flex-direction: column;
@@ -75,8 +74,7 @@
       word-wrap: break-word;
     }
 
-    /* Timer row for tablets/desktops */
-    .timer-controls {
+    .timer-controls, .track-controls {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
@@ -90,14 +88,13 @@
       text-align: center;
     }
 
-    button {
+    .track-controls button, .timer-controls button {
       flex: 1 1 100px;
       min-width: 80px;
     }
 
-    /* Mobile portrait tweaks */
     @media (max-width: 480px) {
-      .timer-controls {
+      .timer-controls, .track-controls {
         flex-direction: column;
         gap: 8px;
       }
@@ -121,13 +118,18 @@
 <h2>🎧 Upload • Loop • Lock Screen</h2>
 
 <div class="container">
-  <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a">
+  <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
 
   <audio id="player" controls loop></audio>
 
   <div id="meta"></div>
   <img id="cover" />
   <p id="status"></p>
+
+  <div class="track-controls">
+    <button id="prevTrack">⏮ Previous</button>
+    <button id="nextTrack">Next ⏭</button>
+  </div>
 
   <h3>🛌 Sleep Timer</h3>
   <div class="timer-controls">
@@ -148,41 +150,16 @@ const coverImg = document.getElementById('cover');
 const status = document.getElementById('status');
 
 let sleepTimeout;
+let playlist = [];
+let currentIndex = 0;
 
-// ⏱ Sleep timer logic
-document.getElementById('startTimer').addEventListener('click', () => {
-  const minutes = parseInt(document.getElementById('timer').value);
-
-  if (isNaN(minutes) || minutes <= 0) {
-    document.getElementById('timerStatus').textContent = "Enter a valid number of minutes.";
-    return;
-  }
-
-  if (sleepTimeout) clearTimeout(sleepTimeout);
-
-  const ms = minutes * 60 * 1000;
-  sleepTimeout = setTimeout(() => {
-    player.pause();
-    player.currentTime = 0;
-    document.getElementById('timerStatus').textContent = "⏰ Timer done! Playback stopped.";
-  }, ms);
-
-  document.getElementById('timerStatus').textContent = `Timer set for ${minutes} minute(s).`;
-});
-
-input.addEventListener('change', () => {
-  const file = input.files[0];
-
-  if (!file) {
-    status.textContent = "No file selected.";
-    return;
-  }
+function loadTrack(index) {
+  const file = playlist[index];
+  if (!file) return;
 
   status.textContent = "Loaded: " + file.name;
-
   const url = URL.createObjectURL(file);
   player.src = url;
-
   player.play().catch(() => {
     status.textContent += " | Tap play to start";
   });
@@ -190,7 +167,6 @@ input.addEventListener('change', () => {
   window.jsmediatags.read(file, {
     onSuccess: function(tag) {
       const tags = tag.tags;
-
       const title = tags.title || file.name;
       const artist = tags.artist || "Unknown Artist";
       const album = tags.album || "Unknown Album";
@@ -201,37 +177,27 @@ input.addEventListener('change', () => {
         <p><strong>Album:</strong> ${album}</p>
       `;
 
-      let artwork = [];
-
       if (tags.picture) {
         const { data, format } = tags.picture;
         let base64String = "";
         for (let i = 0; i < data.length; i++) {
           base64String += String.fromCharCode(data[i]);
         }
-        const imageUrl = `data:${format};base64,${btoa(base64String)}`;
-        coverImg.src = imageUrl;
-        artwork.push({ src: imageUrl, sizes: "512x512", type: format });
+        coverImg.src = `data:${format};base64,${btoa(base64String)}`;
       } else {
         coverImg.src = "";
       }
 
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: title,
-          artist: artist,
-          album: album,
-          artwork: artwork
+          title, artist, album,
+          artwork: tags.picture ? [{ src: coverImg.src, sizes: "512x512", type: tags.picture.format }] : []
         });
 
         navigator.mediaSession.setActionHandler('play', () => player.play());
         navigator.mediaSession.setActionHandler('pause', () => player.pause());
-        navigator.mediaSession.setActionHandler('previoustrack', () => {
-          player.currentTime = 0;
-        });
-        navigator.mediaSession.setActionHandler('nexttrack', () => {
-          player.currentTime = player.duration - 1;
-        });
+        navigator.mediaSession.setActionHandler('previoustrack', playPrevious);
+        navigator.mediaSession.setActionHandler('nexttrack', playNext);
       }
     },
     onError: function(error) {
@@ -239,12 +205,51 @@ input.addEventListener('change', () => {
       console.error(error);
     }
   });
+}
+
+function playNext() {
+  currentIndex = (currentIndex + 1) % playlist.length;
+  loadTrack(currentIndex);
+}
+
+function playPrevious() {
+  currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+  loadTrack(currentIndex);
+}
+
+// Handle end of track
+player.addEventListener('ended', () => {
+  if (player.loop) return;
+  playNext();
 });
 
-player.addEventListener('play', () => {
-  if ('mediaSession' in navigator && navigator.mediaSession.metadata) {
-    navigator.mediaSession.metadata = navigator.mediaSession.metadata;
+input.addEventListener('change', () => {
+  playlist = Array.from(input.files);
+  if (playlist.length === 0) {
+    status.textContent = "No files selected.";
+    return;
   }
+  currentIndex = 0;
+  loadTrack(currentIndex);
+});
+
+document.getElementById('nextTrack').addEventListener('click', playNext);
+document.getElementById('prevTrack').addEventListener('click', playPrevious);
+
+// Sleep timer logic
+document.getElementById('startTimer').addEventListener('click', () => {
+  const minutes = parseInt(document.getElementById('timer').value);
+  if (isNaN(minutes) || minutes <= 0) {
+    document.getElementById('timerStatus').textContent = "Enter a valid number of minutes.";
+    return;
+  }
+  if (sleepTimeout) clearTimeout(sleepTimeout);
+  sleepTimeout = setTimeout(() => {
+    player.pause();
+    player.currentTime = 0;
+    document.getElementById('timerStatus').textContent = "⏰ Timer done! Playback stopped.";
+  }, minutes * 60 * 1000);
+  document.getElementById('timerStatus').textContent = `Timer set for ${minutes} minute(s).`;
 });
 </script>
 
