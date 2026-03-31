@@ -81,7 +81,8 @@
 
 <div class="container">
 
-  <input type="file" id="fileInput" multiple accept="audio/*">
+  <!-- ✅ MP3 explicitly supported -->
+  <input type="file" id="fileInput" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a">
 
   <audio id="player" controls playsinline></audio>
 
@@ -159,7 +160,6 @@ function loadTrack(i) {
         cover.src = "";
       }
 
-      // LOCK SCREEN CONTROLS
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title, artist, album,
@@ -173,7 +173,7 @@ function loadTrack(i) {
   });
 }
 
-// NEXT / PREV (LOOPING QUEUE)
+// NEXT / PREV (LOOP QUEUE)
 function nextTrack() {
   index = (index + 1) % playlist.length;
   loadTrack(index);
@@ -193,7 +193,7 @@ input.addEventListener('change', () => {
   if (!playlist.length) return;
 
   index = 0;
-  loadTrack(index); // 🔥 AUTO START HERE
+  loadTrack(index); // 🔥 auto start
 });
 
 // BUTTONS
