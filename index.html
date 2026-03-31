@@ -2,42 +2,44 @@
 <html>
 <head>
   <title>Looper Player</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    /* Base Styles */
     body {
       font-family: sans-serif;
       background: #111;
       color: #eee;
-      text-align: center;
       margin: 0;
       padding: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      text-align: center;
     }
 
     h2, h3 {
       margin: 15px 0;
     }
 
-    /* Container for file input + timer */
-    .controls {
+    /* Container for everything */
+    .container {
       display: flex;
       flex-direction: column;
       align-items: center;
       width: 100%;
-      max-width: 400px;
-      gap: 10px;
+      max-width: 500px;
+      gap: 15px;
     }
 
     input[type=file], input[type=number], button {
       font-size: 1rem;
-      padding: 5px;
+      padding: 8px;
+      width: 100%;
+      max-width: 250px;
+      box-sizing: border-box;
     }
 
-    /* Audio player and image */
     audio {
-      width: 90%;
+      width: 100%;
       max-width: 500px;
       margin: 10px 0;
     }
@@ -46,24 +48,18 @@
       width: 90%;
       max-width: 250px;
       height: auto;
-      margin-top: 10px;
       border-radius: 12px;
       box-shadow: 0 0 20px rgba(0,0,0,0.6);
     }
 
-    input[type=number] {
-      width: 60px;
-      text-align: center;
-    }
-
     button {
-      margin-left: 10px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: none;
-      cursor: pointer;
       background: #444;
       color: #eee;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 5px;
+      transition: background 0.2s;
     }
 
     button:hover {
@@ -74,35 +70,44 @@
       color: #ff6b6b;
     }
 
-    #meta {
-      margin-top: 15px;
+    #meta, #status, #timerStatus {
+      width: 100%;
+      word-wrap: break-word;
     }
 
-    #timerStatus, #status {
-      margin-top: 5px;
+    /* Timer row for tablets/desktops */
+    .timer-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
     }
 
-    /* Portrait mode tweaks */
+    input[type=number] {
+      flex: 1 1 60px;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    button {
+      flex: 1 1 100px;
+      min-width: 80px;
+    }
+
+    /* Mobile portrait tweaks */
     @media (max-width: 480px) {
-      body {
-        padding: 10px;
-      }
-
-      input[type=number] {
-        width: 50px;
-      }
-
-      button {
-        margin-left: 5px;
-        padding: 5px 8px;
-      }
-
-      .controls {
-        width: 95%;
+      .timer-controls {
+        flex-direction: column;
+        gap: 8px;
       }
 
       img {
         width: 80%;
+      }
+
+      input[type=file], input[type=number], button {
+        max-width: 100%;
       }
 
       audio {
@@ -115,7 +120,7 @@
 
 <h2>🎧 Upload • Loop • Lock Screen</h2>
 
-<div class="controls">
+<div class="container">
   <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a">
 
   <audio id="player" controls loop></audio>
@@ -201,19 +206,12 @@ input.addEventListener('change', () => {
       if (tags.picture) {
         const { data, format } = tags.picture;
         let base64String = "";
-
         for (let i = 0; i < data.length; i++) {
           base64String += String.fromCharCode(data[i]);
         }
-
         const imageUrl = `data:${format};base64,${btoa(base64String)}`;
         coverImg.src = imageUrl;
-
-        artwork.push({
-          src: imageUrl,
-          sizes: "512x512",
-          type: format
-        });
+        artwork.push({ src: imageUrl, sizes: "512x512", type: format });
       } else {
         coverImg.src = "";
       }
