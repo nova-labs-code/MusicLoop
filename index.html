@@ -15,11 +15,7 @@
       align-items: center;
       text-align: center;
     }
-
-    h2, h3 {
-      margin: 15px 0;
-    }
-
+    h2, h3 { margin: 15px 0; }
     .container {
       display: flex;
       flex-direction: column;
@@ -28,7 +24,6 @@
       max-width: 500px;
       gap: 15px;
     }
-
     input[type=file], input[type=number], button {
       font-size: 1rem;
       padding: 8px;
@@ -36,13 +31,7 @@
       max-width: 250px;
       box-sizing: border-box;
     }
-
-    audio {
-      width: 100%;
-      max-width: 500px;
-      margin: 10px 0;
-    }
-
+    audio { width: 100%; max-width: 500px; margin: 10px 0; }
     img {
       width: 90%;
       max-width: 250px;
@@ -50,7 +39,6 @@
       border-radius: 12px;
       box-shadow: 0 0 20px rgba(0,0,0,0.6);
     }
-
     button {
       background: #444;
       color: #eee;
@@ -60,67 +48,29 @@
       margin-top: 5px;
       transition: background 0.2s;
     }
-
-    button:hover {
-      background: #666;
-    }
-
-    .error {
-      color: #ff6b6b;
-    }
-
-    #meta, #status, #timerStatus {
-      width: 100%;
-      word-wrap: break-word;
-    }
-
+    button:hover { background: #666; }
+    .error { color: #ff6b6b; }
+    #meta, #status, #timerStatus { width: 100%; word-wrap: break-word; }
     .timer-controls, .track-controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-      width: 100%;
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%;
     }
-
-    input[type=number] {
-      flex: 1 1 60px;
-      min-width: 60px;
-      text-align: center;
-    }
-
-    .track-controls button, .timer-controls button {
-      flex: 1 1 100px;
-      min-width: 80px;
-    }
-
+    input[type=number] { flex: 1 1 60px; min-width: 60px; text-align: center; }
+    .track-controls button, .timer-controls button { flex: 1 1 100px; min-width: 80px; }
     @media (max-width: 480px) {
-      .timer-controls, .track-controls {
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      img {
-        width: 80%;
-      }
-
-      input[type=file], input[type=number], button {
-        max-width: 100%;
-      }
-
-      audio {
-        width: 95%;
-      }
+      .timer-controls, .track-controls { flex-direction: column; gap: 8px; }
+      img { width: 80%; }
+      input[type=file], input[type=number], button { max-width: 100%; }
+      audio { width: 95%; }
     }
   </style>
 </head>
 <body>
 
-<h2>🎧 Upload • Loop • Lock Screen</h2>
+<h2>🎧 Upload • Loop Queue • Lock Screen</h2>
 
 <div class="container">
   <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
-
-  <audio id="player" controls loop></audio>
+  <audio id="player" controls></audio>
 
   <div id="meta"></div>
   <img id="cover" />
@@ -153,95 +103,83 @@ let sleepTimeout;
 let playlist = [];
 let currentIndex = 0;
 
+// Load track and display metadata
 function loadTrack(index) {
+  if (playlist.length === 0) return;
   const file = playlist[index];
-  if (!file) return;
-
   status.textContent = "Loaded: " + file.name;
-  const url = URL.createObjectURL(file);
-  player.src = url;
-  player.play().catch(() => {
-    status.textContent += " | Tap play to start";
-  });
+  player.src = URL.createObjectURL(file);
+  player.play().catch(() => { status.textContent += " | Tap play to start"; });
 
-  window.jsmediatags.read(file, {
+  jsmediatags.read(file, {
     onSuccess: function(tag) {
       const tags = tag.tags;
       const title = tags.title || file.name;
       const artist = tags.artist || "Unknown Artist";
       const album = tags.album || "Unknown Album";
 
-      metaDiv.innerHTML = `
-        <p><strong>Title:</strong> ${title}</p>
-        <p><strong>Artist:</strong> ${artist}</p>
-        <p><strong>Album:</strong> ${album}</p>
-      `;
+      metaDiv.innerHTML = `<p><strong>Title:</strong> ${title}</p>
+                           <p><strong>Artist:</strong> ${artist}</p>
+                           <p><strong>Album:</strong> ${album}</p>`;
 
       if (tags.picture) {
         const { data, format } = tags.picture;
         let base64String = "";
-        for (let i = 0; i < data.length; i++) {
-          base64String += String.fromCharCode(data[i]);
-        }
+        for (let i = 0; i < data.length; i++) base64String += String.fromCharCode(data[i]);
         coverImg.src = `data:${format};base64,${btoa(base64String)}`;
-      } else {
-        coverImg.src = "";
-      }
+      } else coverImg.src = "";
 
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title, artist, album,
           artwork: tags.picture ? [{ src: coverImg.src, sizes: "512x512", type: tags.picture.format }] : []
         });
-
         navigator.mediaSession.setActionHandler('play', () => player.play());
         navigator.mediaSession.setActionHandler('pause', () => player.pause());
         navigator.mediaSession.setActionHandler('previoustrack', playPrevious);
         navigator.mediaSession.setActionHandler('nexttrack', playNext);
       }
     },
-    onError: function(error) {
+    onError: function(err) {
       metaDiv.innerHTML = "<p class='error'>No metadata found.</p>";
-      console.error(error);
+      console.error(err);
     }
   });
 }
 
+// Play next track in looping queue
 function playNext() {
   currentIndex = (currentIndex + 1) % playlist.length;
   loadTrack(currentIndex);
 }
 
+// Play previous track in looping queue
 function playPrevious() {
   currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
   loadTrack(currentIndex);
 }
 
-// Handle end of track
-player.addEventListener('ended', () => {
-  if (player.loop) return;
-  playNext();
-});
+// Automatically advance track when it ends
+player.addEventListener('ended', playNext);
 
+// Handle file selection
 input.addEventListener('change', () => {
   playlist = Array.from(input.files);
-  if (playlist.length === 0) {
-    status.textContent = "No files selected.";
-    return;
-  }
+  if (playlist.length === 0) { status.textContent = "No files selected."; return; }
   currentIndex = 0;
   loadTrack(currentIndex);
 });
 
+// Next/Previous buttons
 document.getElementById('nextTrack').addEventListener('click', playNext);
 document.getElementById('prevTrack').addEventListener('click', playPrevious);
 
-// Sleep timer logic
+// Sleep timer
 document.getElementById('startTimer').addEventListener('click', () => {
   const minutes = parseInt(document.getElementById('timer').value);
-  if (isNaN(minutes) || minutes <= 0) {
-    document.getElementById('timerStatus').textContent = "Enter a valid number of minutes.";
-    return;
+  if (isNaN(minutes) || minutes <= 0) { 
+    document.getElementById('timerStatus').textContent = "Enter a valid number of minutes."; 
+    return; 
   }
   if (sleepTimeout) clearTimeout(sleepTimeout);
   sleepTimeout = setTimeout(() => {
