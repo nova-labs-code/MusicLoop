@@ -9,32 +9,46 @@
       background: #111;
       color: #eee;
       text-align: center;
-      padding: 20px;
       margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     h2, h3 {
       margin: 15px 0;
     }
 
+    /* Container for file input + timer */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 400px;
+      gap: 10px;
+    }
+
     input[type=file], input[type=number], button {
       font-size: 1rem;
-      margin: 5px 0;
+      padding: 5px;
+    }
+
+    /* Audio player and image */
+    audio {
+      width: 90%;
+      max-width: 500px;
+      margin: 10px 0;
     }
 
     img {
-      max-width: 90%;
-      width: 250px;
+      width: 90%;
+      max-width: 250px;
       height: auto;
       margin-top: 10px;
       border-radius: 12px;
       box-shadow: 0 0 20px rgba(0,0,0,0.6);
-    }
-
-    audio {
-      width: 90%;
-      max-width: 500px;
-      margin-top: 10px;
     }
 
     input[type=number] {
@@ -64,7 +78,11 @@
       margin-top: 15px;
     }
 
-    /* Responsive adjustments */
+    #timerStatus, #status {
+      margin-top: 5px;
+    }
+
+    /* Portrait mode tweaks */
     @media (max-width: 480px) {
       body {
         padding: 10px;
@@ -79,8 +97,16 @@
         padding: 5px 8px;
       }
 
+      .controls {
+        width: 95%;
+      }
+
       img {
         width: 80%;
+      }
+
+      audio {
+        width: 95%;
       }
     }
   </style>
@@ -89,19 +115,23 @@
 
 <h2>🎧 Upload • Loop • Lock Screen</h2>
 
-<input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a"><br><br>
+<div class="controls">
+  <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a">
 
-<audio id="player" controls loop></audio>
+  <audio id="player" controls loop></audio>
 
-<div id="meta"></div>
-<img id="cover" />
-<p id="status"></p>
+  <div id="meta"></div>
+  <img id="cover" />
+  <p id="status"></p>
 
-<h3>🛌 Sleep Timer</h3>
-<label for="timer">Minutes:</label>
-<input type="number" id="timer" min="1" placeholder="e.g., 15">
-<button id="startTimer">Start Timer</button>
-<p id="timerStatus"></p>
+  <h3>🛌 Sleep Timer</h3>
+  <div class="timer-controls">
+    <label for="timer">Minutes:</label>
+    <input type="number" id="timer" min="1" placeholder="e.g., 15">
+    <button id="startTimer">Start Timer</button>
+  </div>
+  <p id="timerStatus"></p>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/jsmediatags/dist/jsmediatags.min.js"></script>
 
