@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Looper Player</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #111;
+      color: #eee;
+      text-align: center;
+      padding: 20px;
+    }
+    img {
+      max-width: 250px;
+      margin-top: 10px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    .error {
+      color: #ff6b6b;
+    }
+    input[type=number] {
+      width: 60px;
+      text-align: center;
+    }
+    button {
+      margin-left: 10px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: #444;
+      color: #eee;
+    }
+    button:hover {
+      background: #666;
+    }
+  </style>
+</head>
+<body>
+
+<h2>🎧 Upload • Loop • Lock Screen</h2>
+
+<input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a"><br><br>
+
+<audio id="player" controls loop></audio>
+
+<div id="meta"></div>
+<img id="cover" />
+<p id="status"></p>
+
+<h3>🛌 Sleep Timer</h3>
+<label for="timer">Minutes:</label>
+<input type="number" id="timer" min="1" placeholder="e.g., 15">
+<button id="startTimer">Start Timer</button>
+<p id="timerStatus"></p>
+
+<script src="https://cdn.jsdelivr.net/npm/jsmediatags/dist/jsmediatags.min.js"></script>
+
+<script>
+const input = document.getElementById('fileInput');
+const player = document.getElementById('player');
+const metaDiv = document.getElementById('meta');
+const coverImg = document.getElementById('cover');
+const status = document.getElementById('status');
+
+let sleepTimeout;
+
+// ⏱ Sleep timer logic
+document.getElementById('startTimer').addEventListener('click', () => {
+  const minutes = parseInt(document.getElementById('timer').value);
+
+  if (isNaN(minutes) || minutes <= 0) {
+    document.getElementById('timerStatus').textContent = "Enter a valid number of minutes.";
+    return;
+  }
+
+  if (sleepTimeout) clearTimeout(sleepTimeout);
+
+  const ms = minutes * 60 * 1000;
+  sleepTimeout = setTimeout(() => {
+    player.pause();
+    player.currentTime = 0;
+    document.getElementById('timerStatus').textContent = "⏰ Timer done! Playback stopped.";
+  }, ms);
+
+  document.getElementById('timerStatus').textContent = `Timer set for ${minutes} minute(s).`;
+});
+
+input.addEventListener('change', () => {
+  const file = input.files[0];
+
+  if (!file) {
+    status.textContent = "No file selected.";
+    return;
+  }
+
+  status.textContent = "Loaded: " + file.name;
+
+  // 🎵 Play audio
+  const url = URL.createObjectURL(file);
+  player.src = url;
+
+  player.play().catch(() => {
+    status.textContent += " | Tap play to start";
+  });
+
+  // 🏷️ Read metadata
+  window.jsmediatags.read(file, {
+    onSuccess: function(tag) {
+      const tags = tag.tags;
+
+      const title = tags.title || file.name;
+      const artist = tags.artist || "Unknown Artist";
+      const album = tags.album || "Unknown Album";
+
+      metaDiv.innerHTML = `
+        <p><strong>Title:</strong> ${title}</p>
+        <p><strong>Artist:</strong> ${artist}</p>
+        <p><strong>Album:</strong> ${album}</p>
+      `;
+
+      let artwork = [];
+
+      // 🖼️ Album art extraction
+      if (tags.picture) {
+        const { data, format } = tags.picture;
+        let base64String = "";
+
+        for (let i = 0; i < data.length; i++) {
+          base64String += String.fromCharCode(data[i]);
+        }
+
+        const imageUrl = `data:${format};base64,${btoa(base64String)}`;
+        coverImg.src = imageUrl;
+
+        artwork.push({
+          src: imageUrl,
+          sizes: "512x512",
+          type: format
+        });
+      } else {
+        coverImg.src = "";
+      }
+
+      // 🔒 LOCK SCREEN INTEGRATION
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: title,
+          artist: artist,
+          album: album,
+          artwork: artwork
+        });
+
+        navigator.mediaSession.setActionHandler('play', () => player.play());
+        navigator.mediaSession.setActionHandler('pause', () => player.pause());
+
+        navigator.mediaSession.setActionHandler('previoustrack', () => {
+          player.currentTime = 0;
+        });
+
+        navigator.mediaSession.setActionHandler('nexttrack', () => {
+          player.currentTime = player.duration - 1;
+        });
+      }
+    },
+
+    onError: function(error) {
+      metaDiv.innerHTML = "<p class='error'>No metadata found.</p>";
+      console.error(error);
+    }
+  });
+});
+
+// 🔁 Keep metadata fresh when playback starts
+player.addEventListener('play', () => {
+  if ('mediaSession' in navigator && navigator.mediaSession.metadata) {
+    navigator.mediaSession.metadata = navigator.mediaSession.metadata;
+  }
+});
+</script>
+
+</body>
+</html>
